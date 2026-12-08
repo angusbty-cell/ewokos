@@ -260,6 +260,8 @@ ewokos/
 
 实现详解（核心/BSP 划分、CPU 模拟器、`ops.q8b` 格式、launch 批处理和 LLM 算子集）见 wiki 章节 [28 KUDA：CUDA 兼容计算层](docs/wiki/28-kuda.zh.md)。
 
+要端到端复现板卡实测数字（构建 → 制作 SD 卡 → 上板启动 → 跑模型 → 对照预期结果），请按手把手跑分指南操作：[Q8B（高通 8gen3，Adreno 690）KUDA 跑分](docs/benchmark/q8b-kuda-step-by-step.zh.md) 与 [Orin Nano（GA10B）LLM 跑分](docs/benchmark/orin-nano-step-by-step.zh.md)。
+
 ### 额外软件
 
 - `projects/` 容纳较大的独立项目：web 浏览器、`ereader` TXT/PDF 阅读器、`macemu` 和 `minivmac` Macintosh 模拟器、`nesemu`、`re3`、`opengl` / `vulkan` / `opencl` / `kuda` GPU 栈、`sdl2`、`imgui`、`nx11`、`games`、`git`、`camera`、`cube`、`llm`、`video` 和 `saver`
@@ -349,7 +351,7 @@ EWOK_LIBC = --start-group -lewoksys -lc -lgloss -lsoftfloat --end-group $(LIBGCC
 **C++** —— `libcxx`（C++ 运行时支持）加 `libewokstl`，一个轻量 STL 子集：
 `string`/`wstring`、`vector`、`list`、`deque`、`queue`、`stack`、`set`、`map`、`unordered_set`、`unordered_map`、`algorithm`、`iterator`、`functional`、`memory`、`tuple`、`utility`、`iostream`/`sstream`/`fstream`，以及 header-only 的 `object++`（`UniObject`）辅助。
 
-> libc 偏向紧凑、适合嵌入式的子集。少数宿主 libc 特性被有意省略或简化 —— 例如不提供 `vprintf`，请改用 `vfprintf(stdout, ...)`。
+> libc 偏向紧凑、适合嵌入式的子集。少数宿主 libc 特性被有意省略或简化 —— 例如 `errno` 是单一全局变量、没有线程本地存储；`vprintf` 已提供，是对 `vfprintf(stdout, ...)` 的薄封装。
 
 ### 常用内置库
 
@@ -559,6 +561,9 @@ QEMU_HOSTFWD='hostfwd=tcp:127.0.0.1:2022-:22' make run
 ## 文档
 
 - [DeepWiki](https://deepwiki.com/MisaZhu/ewokos)
+- `docs/benchmark/` 下的板卡跑分手把手指南 —— 构建 → 制作 SD 卡 → 上板启动 → 跑端侧 LLM 基准 → 对照预期结果，踩坑与诊断集中在独立章节：
+  - [Q8B（高通 8gen3，Adreno 690）KUDA 跑分](docs/benchmark/q8b-kuda-step-by-step.zh.md)
+  - [Orin Nano（GA10B）LLM 跑分](docs/benchmark/orin-nano-step-by-step.zh.md)
 - `porting.qemu/` 和 `hardwares/*/`：目标特定构建文件
 - `kernel/platform/` 和 `system/platform/`：架构和构建规则
 - `hardwares/README.md` 和按目标的 `docs/` 树：板卡笔记和截图

@@ -102,7 +102,7 @@ EwokOS 是一个真实存在的、可运行的微内核操作系统，**完全�
 | [16 库生态总览](16-libs-overview.zh.md) | 库为何自建、五层地图、目录结构、`EWOK_LIBC`/`EWOK_LIB_GRAPH`/`EWOK_LIB_X` 链接、构建安装流 | `system/platform/*/make.rule` |
 | [17 EwokOS 的 libc](17-libc.zh.md) | C 运行时拼图：newlib + libgloss + libewoksys + openlibm + softfloat；`printf` 的完整调用链；errno | `system/basic/libc/` |
 | [18 EwokOS 常用库](18-libs.zh.md) | 基础库/图形库/窗口库/网络库速查；“我想干什么→用哪个库”对照表 | `system/*/libs/` |
-| [19 EwokOS 扩展库](19-extra-libs.zh.md) | `projects`（SDL2/litehtml/cglm/ferox/portablegl/imgui/ffmpeg/widget++ 扩展控件）等选装库；原 `sw.extra` 已移除，curses 现为核心 gui 库 | `projects/` |
+| [19 EwokOS 扩展库](19-extra-libs.zh.md) | `projects`（SDL2/litehtml/portablegl/imgui/ffmpeg/widget++ 扩展控件）等选装库；原 `sw.extra` 已移除，curses 现为核心 gui 库 | `projects/` |
 | [25 运行时动态加载（dlopen）](25-dlopen.zh.md) | 为什么静态操作系统没有 `ld.so`；三部件设计——具备真正 W^X 的内核匿名窗口 + 缓存同步系统调用、`libdl` ELF 加载器、编译期生成的宿主 ABI 导出表；对象图、作用域与搜索路径；构建插件；`dltest` 自测 | `system/basic/libs/dl/`、`kernel/kernel/src/mm/mmu.c` |
 
 ### 第 6 部分：GPU 与计算
@@ -120,6 +120,7 @@ EwokOS 是一个真实存在的、可运行的微内核操作系统，**完全�
 | 章节 | 内容 |
 |------|------|
 | [99 术语表·专业名词速查](99-glossary.zh.md) | 全部缩写与专业名词：英文全称、含义、首次出现章节 |
+| [Q8B 手把手：构建、SD 卡、启动测试与预期结果](q8b-step-by-step.zh.md) | 在平台目录内手工构建、MBR SD 布局（EFI 分区 + ext3 system 分区）、带预期串口输出的启动测试、三模型实测数字、UEFI DDR 频率设置，排查集中在最后一章 | `hardwares/qcom/8gen3/` |
 
 ## 硬件要求
 
