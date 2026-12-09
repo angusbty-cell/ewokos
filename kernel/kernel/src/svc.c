@@ -428,28 +428,10 @@ static int32_t sys_shm_ctrl(int32_t id, int32_t cmd) {
     return shm_proc_ctrl(cproc, id, cmd);
 }
         
-#define CACHE_OP_CLEAN        0u
-#define CACHE_OP_INVAL        1u
-#define CACHE_OP_CLEAN_INVAL  2u
 #define CACHE_OP_MAX_SIZE     (1u << 20)
-#define CACHE_LINE            64u
-
-static void cache_op_kernel(ewokos_addr_t p, uint32_t size, uint32_t op) {
-    ewokos_addr_t a = p & ~(ewokos_addr_t)(CACHE_LINE - 1u);
-    ewokos_addr_t e = (p + size + CACHE_LINE - 1u) & ~(ewokos_addr_t)(CACHE_LINE - 1u);
-    for(; a < e; a += CACHE_LINE) {
-        if(op == CACHE_OP_CLEAN)
-            __asm__ volatile("dc cvac, %0" :: "r"(a) : "memory");
-        else if(op == CACHE_OP_INVAL)
-            __asm__ volatile("dc ivac, %0" :: "r"(a) : "memory");
-        else
-            __asm__ volatile("dc civac, %0" :: "r"(a) : "memory");
-    }
-    __asm__ volatile("dsb sy" ::: "memory");
-}
 
 static ewokos_addr_t sys_cache_op(ewokos_addr_t vaddr, uint32_t size, uint32_t op) {
-    if(size == 0 || size > CACHE_OP_MAX_SIZE || op > CACHE_OP_CLEAN_INVAL)
+    if(size == 0 || size > CACHE_OP_MAX_SIZE || op > ARCH_CACHE_OP_CLEAN_INVAL)
         return -1;
     proc_t* cproc = proc_get_proc(get_current_proc());
     if(cproc == NULL || cproc->space == NULL)
@@ -467,13 +449,14 @@ static ewokos_addr_t sys_cache_op(ewokos_addr_t vaddr, uint32_t size, uint32_t o
             chunk = size - off;
         /* operate through the direct-map alias so the user mapping's
            attributes are irrelevant to the cache operation itself */
-        cache_op_kernel(P2V(pa + (va - page)), chunk, op);
+        if(arch_cache_op((const void*)P2V(pa + (va - page)), chunk, op) != 0)
+            return -1;
         off += chunk;
     }
     return 0;
 }
 
-static ewokos_addr_t sys_dma_alloc(uint32_t size) {
+static ewokos_addr_t sys_dma_alloc_attr(uint32_t size, uint32_t attr) {
     proc_t* cproc = proc_get_proc(get_current_proc());
     if(cproc == NULL || size == 0 || !proc_cap_has(cproc, CAP_DMA, CAP_W))
         return 0;
@@ -486,7 +469,7 @@ static ewokos_addr_t sys_dma_alloc(uint32_t size) {
        unmap) exactly what it tracks */
     uint32_t msize = dma_size(cproc->info.pid, paddr);
     if(vaddr == 0 || msize == 0 ||
-            map_pages_size(cproc->space->vm, vaddr, paddr, msize, AP_RW_RW, PTE_ATTR_SYS_DMA) != 0) {
+            map_pages_size(cproc->space->vm, vaddr, paddr, msize, AP_RW_RW, attr) != 0) {
         /* page-table OOM part way through: never hand out a half-mapped
            buffer, and give the physical run back */
         if(vaddr != 0 && msize != 0)
@@ -497,6 +480,14 @@ static ewokos_addr_t sys_dma_alloc(uint32_t size) {
     }
     flush_tlb();
     return vaddr;
+}
+
+static ewokos_addr_t sys_dma_alloc(uint32_t size) {
+    return sys_dma_alloc_attr(size, PTE_ATTR_SYS_DMA);
+}
+
+static ewokos_addr_t sys_dma_alloc_cached(uint32_t size) {
+    return sys_dma_alloc_attr(size, PTE_ATTR_WRBACK);
 }
 
 static int32_t sys_dma_free(ewokos_addr_t vaddr) {
@@ -1204,6 +1195,9 @@ static inline void _svc_handler(int32_t code, ewokos_addr_t arg0, ewokos_addr_t 
         return;
     case SYS_DMA_ALLOC:
         ctx->gpr[0] = sys_dma_alloc((uint32_t)arg0);
+        return;
+    case SYS_DMA_ALLOC_CACHED:
+        ctx->gpr[0] = sys_dma_alloc_cached((uint32_t)arg0);
         return;
     case SYS_DMA_FREE:
         ctx->gpr[0] = sys_dma_free(arg0);
